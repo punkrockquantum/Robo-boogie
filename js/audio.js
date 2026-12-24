@@ -1,6 +1,5 @@
-// Sound effects and the robot voice are files in audio/ (made by the scripts in tools/).
-// The music is played live from the tunes below. If files cannot load, simple beeps and the device's own voice stand in.
-const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 70).replace(/-$/, '');
+// Sound effects are files in audio/ (made by tools/make_sounds.py). The music is played live from the tunes below.
+// If the files cannot load, simple beeps stand in.
 /* Tunes: 8 eighth-notes to a bar. Numbers are notes of the scale (8 is the high "do", a=10, b=11, c=12), - is a rest.
    ch: the chord for each bar. A is played twice, then B, then A again. */
 const TUNES = [
@@ -54,25 +53,24 @@ const Music = {
   },
 };
 const Sound = {
-  ctx: null, muted: false, next: 0, n: 0, song: 0, tune: -1, playing: false, bufs: {}, have: null, talking: null,
+  ctx: null, muted: false, next: 0, n: 0, song: 0, tune: -1, playing: false, bufs: {}, talking: null,
   start() {
     try {
       if (!this.ctx) {
         const c = this.ctx = new (window.AudioContext || window.webkitAudioContext)(), g = (v, to) => { const n = c.createGain(); n.gain.value = v; n.connect(to); return n; };
         const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 5; comp.connect(c.destination);
-        this.out = g(this.muted ? 0 : .9, comp); this.sfx = g(.75, this.out); this.music = g(.42, this.out); this.voice = g(1.15, this.out);
+        this.out = g(this.muted ? 0 : .9, comp); this.sfx = g(.75, this.out); this.music = g(.42, this.out);
         Music.make(c); setInterval(() => this.tick(), 60); this.load();
       }
       if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
     } catch (e) { this.ctx = null; }
   },
   async load() {
-    try { const l = await (await fetch('audio/list.json')).json(); this.have = new Set([...l.sfx.map(n => 'sfx/' + n), ...l.voice.map(n => 'voice/' + n)]); await Promise.all(l.sfx.map(n => this.get('sfx/' + n))); } catch (e) { this.have = this.have || new Set(); }
-    if (this.waiting) { const w = this.waiting; this.waiting = null; if (performance.now() - w.t < 4000) this.say(w.text, true); }
+    try { const l = await (await fetch('audio/list.json')).json(); await Promise.all(l.sfx.map(n => this.get('sfx/' + n))); } catch (e) { /* beeps instead */ }
   },
   get(n) { return this.bufs[n] ??= fetch('audio/' + n + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(a => this.ctx.decodeAudioData(a)).then(b => (this.bufs[n] = b)).catch(() => { delete this.bufs[n]; return null; }); },
   setMuted(m) { this.muted = m; if (this.ctx) this.out.gain.value = m ? 0 : .9; if (m) this.hush(); },
-  hush() { this.want = null; try { this.talking?.stop(); } catch (e) { /* already over */ } this.talking = null; window.speechSynthesis?.cancel(); },
+  hush() { this.talking = null; this.duck(false); window.speechSynthesis?.cancel(); },
   play(name, v = 1, rate = 1, loop = false) {
     const b = this.bufs['sfx/' + name]; if (!this.ctx || this.muted || !(b instanceof AudioBuffer)) return null;
     const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = b; s.loop = loop; s.playbackRate.value = rate; g.gain.value = v; s.connect(g).connect(this.sfx); s.start(); return { s, g };
@@ -101,14 +99,13 @@ const Sound = {
     while (this.next < c.currentTime + .22) this.next += Music.step(c, this.music, TUNES[this.song % TUNES.length], this.n++, this.next);
   },
   duck(on) { if (this.ctx) this.music.gain.setTargetAtTime(on ? .17 : .42, this.ctx.currentTime, on ? .05 : .3); },
-  async say(text, force) {
-    if (this.muted || !this.ctx) return; if (!this.have) { this.waiting = { text, t: performance.now() }; return; }
-    if ((this.talking || this.want) && !force) return; this.hush(); const n = 'voice/' + slug(text), me = this.want = {};
-    if (this.have.has(n)) {
-      const b = await this.get(n); if (this.want !== me || this.muted) return; this.want = null;
-      if (b) { const s = this.talking = this.ctx.createBufferSource(); s.buffer = b; s.connect(this.voice); this.duck(true); s.onended = () => { if (this.talking === s) { this.talking = null; this.duck(false); } }; s.start(); return; }
-    }
-    this.want = null; (this.missing ??= new Set()).add(text);
-    try { const u = new SpeechSynthesisUtterance(text); u.rate = .9; u.pitch = .2; u.lang = 'en'; speechSynthesis.speak(u); } catch (e) { /* no voice on this device */ }
+  // The friendly voice is the device's own.
+  say(text, force) {
+    if (this.muted || !window.speechSynthesis) return;
+    try {
+      if (speechSynthesis.speaking && !force) return;
+      speechSynthesis.cancel(); const u = this.talking = new SpeechSynthesisUtterance(text); u.rate = .95; u.pitch = 1.35; u.lang = 'en';
+      u.onstart = () => { if (this.talking === u) this.duck(true); }; u.onend = u.onerror = () => { if (this.talking === u) { this.talking = null; this.duck(false); } }; speechSynthesis.speak(u);
+    } catch (e) { /* no voice on this device */ }
   },
 };

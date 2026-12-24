@@ -53,23 +53,17 @@ From level 3 on, find the **lunchbox**. Then carrots, cucumbers and strawberries
 - `js/game.js`: rules, input, camera and screens.
 - `js/world.js`: level goals, trampolines and other floor pads, bosses, newer powers, darkness.
 - `js/art.js`, `js/art2.js`: all drawing (no image files).
-- `js/audio.js`: the tunes, and playing sounds and voice.
-- `audio/`: sound effects and the robot voice, made by the scripts in `tools/`.
+- `js/audio.js`: the tunes, sounds, and hints spoken in the device's own voice.
+- `audio/`: sound effects, made by `tools/make_sounds.py`.
 - `sw.js`, `manifest.webmanifest`, `icons/`: what makes it installable and playable offline.
 
 ## Run it on your computer
 
 Open `index.html` in a browser. There is nothing to install or build. Opened that way, browsers block the sound files, so you get simple beeps instead. For full sound run `python3 -m http.server` in this folder and open http://localhost:8000.
 
-## Changing what the robot says
+## Changing the sounds
 
-Edit the words in `js/`, then remake the voice (needs `pico2wave`, `ffmpeg`, `numpy` and `scipy`):
-
-```
-node tools/voice-lines.js | python3 tools/make_voice.py
-```
-
-`python3 tools/make_sounds.py` remakes the sound effects. Run it before the voice command, which also writes `audio/list.json`.
+`python3 tools/make_sounds.py` remakes the sound effects (needs `ffmpeg`, `numpy` and `scipy`).
 
 ## Hosting
 

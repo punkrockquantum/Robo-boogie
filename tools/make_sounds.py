@@ -1,5 +1,5 @@
 """Makes every sound effect from scratch (no samples). Needs numpy, scipy, ffmpeg.  python3 tools/make_sounds.py"""
-import numpy as np, subprocess, pathlib, sys
+import numpy as np, json, subprocess, pathlib
 from concurrent.futures import ThreadPoolExecutor
 from scipy.signal import butter, sosfilt, lfilter, fftconvolve
 SR = 44100; OUT = pathlib.Path(__file__).parent.parent / 'audio/sfx'; R = np.random.default_rng(7)
@@ -152,3 +152,4 @@ made = [(k, f()) for k, f in S.items()]
 with ThreadPoolExecutor(4) as ex:
     for n, d, p in ex.map(write, made): print(f'{n} {d:.2f}s peak {p:.2f}', end=' | ')
 print()
+(OUT.parent / 'list.json').write_text(json.dumps({'sfx': sorted(S)}) + '\n')
