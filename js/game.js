@@ -5,8 +5,15 @@ const pick = a => a[Math.random() * a.length | 0], dist = (a, b) => Math.hypot(a
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const RED = '#f2503b', BOTCOLS = ['#3b9ae8', '#ff7ab8', '#35c26b', '#ffc83d', '#a77bea', '#5cc8e8', '#ff9a2e'], SHAPES = ['box', 'dome', 'can', 'wide'];
 const SAVE = 'robo-boogie-v1';
-let save = { level: 0, powers: [], items: [], up: {}, got: [], muted: false }; // up: stars per power, got: levels whose power-up was won
-try { save = { ...save, ...JSON.parse(localStorage.getItem(SAVE) || '{}') }; } catch (e) { /* play without saving */ }
+let save = { level: 0, powers: [], items: [], up: {}, got: [], muted: false, v: 2 }; // up: stars per power, got: levels whose power-up was won
+try {
+  const old = JSON.parse(localStorage.getItem(SAVE) || 'null');
+  if (old && !old.v) { // Disco and Toy shop moved from 13 and 14 to 3 and 4: keep everything that was unlocked or won
+    if (old.level > 1 && old.level < 14) old.level = Math.min(14, old.level + 2);
+    old.got = (old.got || []).map(i => i === 12 ? 2 : i === 13 ? 7 : i > 1 && i < 12 ? i + 2 : i);
+  }
+  save = { ...save, ...old, v: 2 };
+} catch (e) { /* play without saving */ }
 const store = () => { try { localStorage.setItem(SAVE, JSON.stringify(save)); } catch (e) { /* ignore */ } };
 
 let mode = 'title', G = null, W = 0, H = 0, now = 0, card = null, sel = save.level, load = [];
