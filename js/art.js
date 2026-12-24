@@ -121,7 +121,7 @@ function mouth(c, y, mood, lx, glow, t) {
 }
 
 /* Robot. o: col, tier 0-4, shape, mood, lx/ly look, t, move, items[], powers[], fat, tint, tool, spin */
-function drawBot(c, o) {
+let drawBot = function (c, o) {
   const T = o.tier | 0, t = o.t || 0, mv = o.move ? 1 : 0, bob = Math.abs(Math.sin(t * 9)) * .07 * mv + Math.sin(t * 2.5) * .02;
   const col = o.tint || o.col, dark = o.dark || '#00000026', it = o.items || [], pw = o.powers || [], lx = o.lx || 0, ly = o.ly || 0;
   const hy = T ? -1.93 - (T > 3 ? .12 : 0) : -.95, fat = o.fat || 0;
@@ -140,7 +140,7 @@ function drawBot(c, o) {
       const sw = Math.sin(t * 9 + s) * .15 * mv + (o.party ? Math.sin(t * 7 + s * 1.5) * .7 - .5 : 0), ax = s * w / 2, hx = ax + s * .42, hyy = -.75 + sw;
       line(c, [ax, -1.15, hx, hyy], INK, .32); line(c, [ax, -1.15, hx, hyy], '#c9d2e0', .15);
       if (s > 0 && pw.includes('punch')) { c.save(); c.translate(hx + .1, hyy); c.rotate(-.7); c.scale(.42, .42); ICONS.punch(c); c.restore(); }
-      else circ(c, hx, hyy, .2, col);
+      else circ(c, hx, hyy, it.includes('mitts') ? .27 : .2, it.includes('mitts') ? '#ff7ab8' : col);
       if (s < 0 && o.tool) { c.save(); c.translate(hx, hyy); c.rotate(.5 + Math.PI); c.scale(.55, .55); ICONS.driver(c); c.restore(); }
     }
     rr(c, -w / 2, -1.5 - fat * .15, w, 1.1 + fat * .2, fat ? .55 : .28, col);
@@ -168,7 +168,7 @@ function drawBot(c, o) {
   if (pw.includes('fly')) icon(c, 'fly', 0, it.includes('hat') ? -1.3 : -.78, o.flying ? 1.05 : .55, o.flying ? t : 0);
   if (o.crown) { poly(c, [-.6, -.5, -.7, -1.1, -.3, -.8, 0, -1.2, .3, -.8, .7, -1.1, .6, -.5], '#ffc83d'); }
   c.restore(); c.restore();
-}
+};
 
 /* Person. o: skin, hair, shirt, style, mood, t, move, lx, remote, robotic */
 function drawHuman(c, o) {

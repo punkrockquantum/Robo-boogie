@@ -23,33 +23,49 @@ After the first visit it also works offline.
 - **Tap** to choose a direction. The robot keeps going. Holding and dragging steers too.
 - **Double tap** for a short zoom.
 - **Round buttons** use powers. They wobble when danger is near.
-- On a keyboard: arrows or WASD, Space to zoom, 1-5 for powers, P to pause.
+- On a keyboard: arrows or WASD, Space to zoom, 1-4 for powers, P to pause.
 
 Robots on a **green circle** can be unscrewed: just touch them. Robots on a **red spiky circle** are too big, so run away or make them dizzy with a power first. Fill the bar, then follow the arrow to the door. You can lose parts, but there is no game over.
 
-| Level | New thing |
+## 28 levels, then endless
+
+| | Levels |
 | --- | --- |
-| 1 Play room | Parts and little robots |
-| 2 Kitchen | Burp, juice, ice cream, first human |
-| 3 Park | Flying, helping humans, anthropizers, grudges |
-| 4 Power station | Electric zap |
-| 5 Robot town | Pretending to be human |
-| 6 Robot factory | Rocket fist |
-| 7 Moon | King Clank |
-| 8+ | Goes on for ever, a little harder each time |
+| Grow big | Play room, Kitchen, Park, Power station, Robot factory, Snowy hill, Candy land, Under the sea, Circus, Space station |
+| Help humans | Robot town, City at night |
+| Football | Football pitch, Ice hockey |
+| Race to the flags | Beach, Volcano |
+| Light the lamps | Night camp, Cloud castle |
+| Paint the floor | Disco, Rainbow road |
+| Hide and seek | Toy shop, Spooky house |
+| Rescue baby robots | Jungle, Train yard |
+| Bosses | King Clank, Bertha the Bulldozer, The Splitter, Mega Clank |
+
+**Twelve powers:** burp, fly, zap, pretend human, rocket fist, super stomp, ice blast, mega magnet, disco time, bubble, shrink ray and mini helpers. Later levels make them stronger, up to two stars. Once you own more than four, pick which four to bring before each level.
 
 ## Files
 
 - `js/levels.js`: levels, powers and difficulty numbers. Start here to tune the game.
 - `js/game.js`: rules, input, camera and screens.
-- `js/art.js`: all drawing (no image files).
-- `js/audio.js`: sound effects, music and the spoken hints.
-
+- `js/world.js`: level goals, trampolines and other floor pads, bosses, newer powers, darkness.
+- `js/art.js`, `js/art2.js`: all drawing (no image files).
+- `js/audio.js`: the tunes, and playing sounds and voice.
+- `audio/`: sound effects and the robot voice, made by the scripts in `tools/`.
 - `sw.js`, `manifest.webmanifest`, `icons/`: what makes it installable and playable offline.
 
 ## Run it on your computer
 
-Open `index.html` in a browser. There is nothing to install or build.
+Open `index.html` in a browser. There is nothing to install or build. Opened that way, browsers block the sound files, so you get simple beeps instead. For full sound run `python3 -m http.server` in this folder and open http://localhost:8000.
+
+## Changing what the robot says
+
+Edit the words in `js/`, then remake the voice (needs `pico2wave`, `ffmpeg`, `numpy` and `scipy`):
+
+```
+node tools/voice-lines.js | python3 tools/make_voice.py
+```
+
+`python3 tools/make_sounds.py` remakes the sound effects. Run it before the voice command, which also writes `audio/list.json`.
 
 ## Hosting
 

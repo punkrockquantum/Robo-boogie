@@ -33,10 +33,14 @@ button:focus-visible{outline:5px solid #fff;outline-offset:3px}
 #title{margin:0;font:400 clamp(44px,15vmin,104px)/1 "Lilita One","Arial Rounded MT Bold",sans-serif;color:#fff;-webkit-text-stroke:.16em var(--ink);paint-order:stroke fill;text-wrap:balance}
 #words{margin:10px 0 0;max-width:24em;padding:8px 20px;border-radius:18px;background:var(--cream);font-size:clamp(18px,3.4vmin,26px);text-wrap:balance}
 #words:empty{display:none}
-#levels{margin-top:auto;display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
-#levels button{width:52px;height:56px;padding:0;font-size:26px;background:var(--cream);border-width:4px;box-shadow:0 4px 0 var(--ink);border-radius:16px}
-#levels button.on{background:var(--red);color:#fff}
-#levels button:disabled{opacity:.4;cursor:default}
+#levels{margin-top:auto;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:680px}
+#levels button{width:44px;height:46px;padding:0;font-size:22px;background:color-mix(in srgb,var(--c,var(--cream)) 60%,#fff);border-width:4px;box-shadow:0 4px 0 var(--ink);border-radius:14px}
+#levels button.on{background:var(--red);color:#fff;transform:scale(1.12)}
+#levels button:disabled{opacity:.35;cursor:default}
+#levels.intro{gap:9px;max-width:520px}
+#levels.intro button{width:62px;height:62px;border-radius:50%;opacity:.5;transform:none}
+#levels.intro button.on{background:#fff;opacity:1;box-shadow:0 0 0 5px #35c26b}
+#levels canvas{display:block;width:100%;height:100%}
 #row{display:flex;gap:14px;margin-top:18px;flex-wrap:wrap;justify-content:center}
 #row button{min-height:76px;padding:0 34px}
 #go{font-size:42px;background:#35c26b;color:#fff;min-width:200px}
@@ -46,5 +50,6 @@ button:focus-visible{outline:5px solid #fff;outline-offset:3px}
   #row{margin-top:10px}#row button{min-height:58px}#go{font-size:32px}
   #screen{padding:10px}#title{font-size:44px}
   #powers{bottom:12px}
+  #levels{max-width:none!important;gap:4px}#levels button{width:38px;height:36px;font-size:18px}#levels.intro button{width:46px;height:46px}
 }
 @media(prefers-reduced-motion:reduce){.power.want{animation:none}}
