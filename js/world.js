@@ -12,7 +12,7 @@ const GOALS = {
   boss: { icon: 'crown', done: () => 1 - G.bossLeft / G.L.boss, target() {
     const m = G.me, b = near(G.bots.filter(b => b.boss), m); if (!b) return null;
     if (smaller(b) || G.L.kind === 'charge') return { o: b, ic: 'driver' };
-    const f = near(G.food.filter(f => f.kind === (m.juice > m.ice ? 'juice' : 'ice')), m); return f && { o: f, ic: f.kind };
+    return { o: b, ic: load.find(p => ['zap', 'punch', 'burp', 'freeze', 'stomp', 'disco', 'shrink'].includes(p)) || 'crown' }; // make it dizzy first
   } },
   help: { icon: 'heart', done: () => G.humans.filter(h => h.friend).length / G.L.count, target() { const l = near(G.lost, G.me); return l && { o: l, ic: l.kind }; } },
   football: {
@@ -79,7 +79,7 @@ const GOALS = {
       let n = 0; for (const b of G.babies) {
         b.t += dt; if (b.k) { const p = tr[Math.min(tr.length - 1, Math.round((m.r + 22 + n++ * 38) / 6))]; b.x += (p.x - b.x) * Math.min(1, dt * 8); b.y += (p.y - b.y) * Math.min(1, dt * 8); continue; }
         if (G.L.belts && onBelt(b)) { b.x += G.L.belts * .5 * dt; if (b.x > G.L.w - 30) b.x = 40; }
-        if (dist(b, m) < m.r + 30 && !m.sleep && !(b.wait > G.t)) { b.k = 1; Sound.fx('giggle'); text(b.x, b.y - 50, 'Yay!', '#ffe03d', 40); puff(b.x, b.y - 20, 8, null, 170, 'heart'); m.joy = 1; for (let i = 0; i < 3; i++) addPart(b.x, b.y, 2); if (this.done() < 1) praise(); }
+        if (dist(b, m) < m.r + 48 && !m.sleep && !(b.wait > G.t)) { b.k = 1; Sound.fx('giggle'); text(b.x, b.y - 50, 'Yay!', '#ffe03d', 40); puff(b.x, b.y - 20, 8, null, 170, 'heart'); m.joy = 1; for (let i = 0; i < 3; i++) addPart(b.x, b.y, 2); if (this.done() < 1) praise(); }
         else if (dist(b, m) < 420 && (b.cry = (b.cry || 0) - dt) < 0) { b.cry = 5; Sound.fx('cry'); }
       }
     },
@@ -112,6 +112,19 @@ function stepWorld(dt) {
   }
 }
 
+/* ---------- healthy food ---------- */
+function addVeg(o) { const p = o ? { x: clamp(o.x + rnd(-150, 150), 40, G.L.w - 40), y: clamp(o.y + rnd(-130, 130), 90, G.L.h - 40) } : freeSpot(18, 150); G.veg.push({ ...p, kind: VEG.kinds[G.vegN++ % 3] }); }
+function stepVeg(dt) {
+  const m = G.me, b = G.box; if (m.sleep) return;
+  if (b && dist(b, m) < 340) hint('A lunchbox! Go and get it!', 'box');
+  if (b && dist(b, m) < m.r + 50) { G.box = null; G.lunch = true; Sound.fx('human'); m.joy = 1.5; text(b.x, b.y - 70, 'Lunchbox!', '#c8f56a', 46); puff(b.x, b.y, 20, '#8fdc7c', 320); for (let i = 0; i < VEG.count; i++) addVeg(b); for (const v of G.veg) v.wait = G.t + .7; hint('Carrots, cucumbers and strawberries make you strong!'); }
+  for (const v of G.veg) if (!(v.wait > G.t) && dist(v, m) < m.r + 24) {
+    v.gone = true; Sound.fx('veg'); gain(1); puff(v.x, v.y, 7, { carrot: '#ff8a1f', cucumber: '#8fdc7c', strawberry: '#f0334b' }[v.kind]); m.joy = .8; m.flex = 2.5;
+    if (m.strong < VEG.most) { m.strong++; text(m.x, m.y - m.r * 3.2, m.strong === VEG.most ? 'SUPER STRONG!' : 'Stronger!', '#c8f56a', 34 + m.strong * 4); if (m.strong === VEG.most) { Sound.fx('win'); hint('Super strong! Now you can beat bigger robots!'); } else hint('Crunch! You are stronger!', 'veg'); }
+  }
+  G.veg = G.veg.filter(v => !v.gone); if (G.lunch && G.veg.length < VEG.count && (G.vegT = (G.vegT ?? 5) - dt) < 0) { G.vegT = 5; addVeg(); }
+}
+
 /* ---------- newer powers ---------- */
 const MORE_POWERS = {
   stomp(m) { m.air = m.air0 = .55; m.slam = true; m.work = null; Sound.fx('boing'); },
@@ -131,7 +144,7 @@ function slam(m) {
 }
 function stepPowers(dt) {
   const m = G.me;
-  if (m.magnet) { for (const p of G.parts) if (dist(p, m) < 520 * more('magnet')) p.home = true; for (const o of [...G.food, ...G.bots.filter(b => !b.boss && !b.grudge && smaller(b))]) { const d = dist(o, m); if (d < 430 * more('magnet') && d > m.r) { o.x += (m.x - o.x) / d * 210 * dt; o.y += (m.y - o.y) / d * 210 * dt; } } if (rnd() < dt * 5) G.rings.push({ x: m.x, y: m.y - m.r, r: 260, R: m.r, life: .6, col: '#ff8a7a' }); }
+  if (m.magnet) { for (const p of G.parts) if (dist(p, m) < 520 * more('magnet')) p.home = true; for (const o of [...(m.giant ? [] : G.food), ...G.veg, ...G.bots.filter(b => !b.boss && !b.grudge && smaller(b))]) { const d = dist(o, m); if (d < 430 * more('magnet') && d > m.r) { o.x += (m.x - o.x) / d * 210 * dt; o.y += (m.y - o.y) / d * 210 * dt; } } if (rnd() < dt * 5) G.rings.push({ x: m.x, y: m.y - m.r, r: 260, R: m.r, life: .6, col: '#ff8a7a' }); }
   if (m.disco) { for (const b of G.bots) if (dist(b, m) < 760 && b.inv <= 0) { b.dance = .3; b.stun = Math.max(b.stun, .3); } for (const h of G.humans) { h.joy = Math.max(h.joy || 0, .3); h.worry = 0; } }
   for (const h of G.minis || []) {
     h.t += dt; h.life -= dt; const b = near(G.bots.filter(b => !b.gone && !b.special && b.inv <= 0 && !b.grudge && (b.stun > 0 || (!b.boss && b.r <= Math.max(30, m.base * 1.02)))), h), o = b && dist(b, m) < 700 ? b : m, d = dist(o, h) || 1; h.lx = (o.x - h.x) / d; h.ly = (o.y - h.y) / d;

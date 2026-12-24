@@ -25,9 +25,9 @@ function freeSpot(r, away = 0, gap = 24) {
 function newLevel(i) {
   const L = levelAt(i);
   G = {
-    i, L, t: 0, bots: [], humans: [], parts: [], food: [], props: [], terms: [], lost: [], pads: [], minis: [], goal: GOALS[L.type || 'grow'], shots: [], fx: [], texts: [], rings: [], bolts: [],
+    i, L, t: 0, bots: [], humans: [], parts: [], food: [], props: [], terms: [], lost: [], veg: [], vegN: 0, box: null, pads: [], minis: [], goal: GOALS[L.type || 'grow'], shots: [], fx: [], texts: [], rings: [], bolts: [],
     door: { x: L.w / 2, y: 130, r: 46, open: false }, seen: {}, hintT: 0, idle: 0, bossLeft: L.boss || 0, refill: 3,
-    me: { x: L.w / 2, y: L.h / 2 + 60, dx: 0, dy: 0, fx: 1, fy: 0, r: 26, base: 26, p: 0, boost: 0, inv: 2, sleep: 0, giant: 0, kind: '', juice: 0, ice: 0, fly: 0, mimic: 0, air: 0, magnet: 0, disco: 0, bubble: 0, slow: 1, vx: 0, vy: 0, work: null, carry: null, cds: {}, tick: 0, kx: 0, ky: 0, joy: 0 },
+    me: { x: L.w / 2, y: L.h / 2 + 60, dx: 0, dy: 0, fx: 1, fy: 0, r: 26, base: 26, p: 0, boost: 0, inv: 2, sleep: 0, giant: 0, kind: '', juice: 0, ice: 0, fly: 0, mimic: 0, air: 0, magnet: 0, disco: 0, bubble: 0, strong: 0, flex: 0, treats: 0, slow: 1, vx: 0, vy: 0, work: null, carry: null, cds: {}, tick: 0, kx: 0, ky: 0, joy: 0 },
   };
   for (let k = 0; k < L.n; k++) { const r = rnd(34, 50), p = freeSpot(r, 190, 140); if (p) G.props.push({ ...p, r, kind: L.props[k % L.props.length], v: k % 3 }); }
   for (const item of L.items || []) G.terms.push({ ...freeSpot(42, 260), r: 40, item, k: 0, on: true });
@@ -43,6 +43,7 @@ function newLevel(i) {
   for (let k = 0; k < L.big; k++) addBot(true);
   const win = L.power && !has(L.power) ? L.power : L.up && !save.got.includes(i) && !(has(L.up) && stars(L.up) > 2) ? L.up : null; // a power the player never won comes before its upgrade
   if (win) addBot(false, { special: win, r: 22 });
+  if (i >= VEG.from) G.box = freeSpot(24, 260);
   if (L.boss) addBoss(); G.goal.init?.(); barIcon(G.goal.icon);
   cam.x = G.me.x; cam.y = G.me.y; drawPowers();
 }
@@ -63,7 +64,7 @@ const say = (t, f) => Sound.say(t, f);
 function text(x, y, s, col = '#fff', size = 34) { G.texts.push({ x, y, s, col, size, life: 1.3 }); }
 function puff(x, y, n, col, sp = 200, ic) { for (let i = 0; i < n; i++) { const a = rnd(TAU), v = rnd(.3, 1) * sp; G.fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rnd(.4, .9), col, s: rnd(5, 12), ic, a }); } }
 function hint(s, key, quiet) { if (key) { if (G.seen[key]) return; G.seen[key] = 1; } $('hint').textContent = s; $('hint').classList.add('on'); G.hintT = 3.6; if (!quiet) say(s); }
-const smaller = b => G.me.giant > 0 || b.stun > 0 || (!b.king && b.r <= G.me.base * 1.02);
+const smaller = b => b.stun > 0 || (!b.king && b.r <= G.me.base * (1.02 + VEG.each * G.me.strong));
 const safe = () => { const m = G.me; return m.inv > 0 || m.sleep > 0 || up(m) || m.mimic > 0 || m.bubble > 0 || m.disco > 0; };
 function gain(n) { const m = G.me, was = tierOf(m.p); m.p += n; if (tierOf(m.p) > was) { Sound.fx('win'); text(m.x, m.y - m.r * 3.2, 'Bigger!', '#ffe03d', 44); puff(m.x, m.y - m.r, 14, '#ffe03d', 300); m.joy = 1.2; } }
 function tierOf(p) { const f = p / G.L.goal; return f < .14 ? 0 : f < .4 ? 1 : f < .7 ? 2 : f < 1 ? 3 : 4; }
@@ -165,9 +166,19 @@ function inWorld(o) {
 function getPart() { gain(1); Sound.fx('part'); }
 function eat(f) {
   const m = G.me; m[f.kind]++; m.tick = 2.5; Sound.fx(f.kind); gain(1); puff(f.x, f.y, 6, f.kind === 'ice' ? '#ff9ecb' : '#ff9a2e'); m.joy = .8;
-  if (m.giant > 0) { m.giant = Math.min(10, m.giant + 2); m.juice = m.ice = 0; return; }
-  if (m[f.kind] >= 3) { m.kind = f.kind; m.giant = 9; m.juice = m.ice = 0; m.gasp = .8; m.fly = 0; Sound.fx('giant'); cam.shake = 8; hint(f.kind === 'ice' ? 'Too much ice cream! Giant and freezing!' : 'Too much juice! Giant burps!'); }
+  if (m.giant > 0) {
+    m.treats++; m.kind = f.kind; m.juice = m.ice = 0; m.giant = Math.min(12, m.giant + 3); if (m.treats >= TREATS.pop) return explode();
+    Sound.fx('giant'); if (m.treats === TREATS.pop - 1) { Sound.fx('alert'); hint('So full! One more and you will pop!'); } return;
+  }
+  if (m[f.kind] >= TREATS.full) { m.kind = f.kind; m.treats = TREATS.full; m.giant = TREATS.seconds; m.juice = m.ice = 0; m.gasp = .8; m.fly = 0; Sound.fx('giant'); cam.shake = 8; hint(f.kind === 'ice' ? 'Too much ice cream! Now you are big and slow!' : 'Too much juice! Now you are big and slow!'); }
   else if (!G.seen['f' + f.kind]) { G.seen['f' + f.kind] = 1; text(f.x, f.y - 60, 'Yum!', '#fff'); }
+}
+// Too many treats: kaboom! All the parts fly off and he is tiny again.
+function explode() {
+  const m = G.me, y = m.y - m.r; Sound.fx('kaboom'); Sound.burp(true); cam.shake = 26; G.rings.push({ x: m.x, y, r: 20, R: 330, life: .6, col: '#ffe03d' });
+  puff(m.x, y, 40, m.kind === 'ice' ? '#ff9ecb' : '#ff9a2e', 620); puff(m.x, y, 30, '#fff', 420); puff(m.x, y, 12, '', 520, 'gear'); text(m.x, y - 40, 'KABOOM!', '#ffe03d', 84);
+  const n = Math.min(m.p, 26); m.p = 0; for (let i = 0; i < n; i++) addPart(m.x, m.y, 1); for (const q of G.parts.slice(-n || G.parts.length)) { q.vx *= 2; q.vy *= 2; q.wait = 1; }
+  m.giant = m.treats = m.boost = m.strong = 0; m.work = null; m.r = 26; m.inv = 3; m.joy = 0; hint('Kaboom! Too many treats! You are tiny again!');
 }
 function unscrewed(b) {
   const m = G.me, n = clamp(Math.round(b.r / 7), 2, 10); Sound.fx('pop'); m.joy = .7; cam.shake = Math.max(cam.shake, 3);
@@ -187,14 +198,14 @@ function unscrewed(b) {
 function update(dt) {
   const m = G.me, L = G.L; G.t += dt; now += dt;
   for (const k in m.cds) m.cds[k] = Math.max(0, m.cds[k] - dt);
-  for (const k of ['boost', 'inv', 'sleep', 'giant', 'fly', 'mimic', 'air', 'magnet', 'disco', 'bubble', 'tick', 'joy']) { const was = m[k]; m[k] = Math.max(0, m[k] - dt); if (was > 0 && !m[k]) { if (k === 'sleep') { m.inv = 2.5; Sound.fx('on'); } if (k === 'giant') { m.inv = 1.5; Sound.burp(false); text(m.x, m.y - m.r * 3, 'Phew!'); } if (k === 'mimic') puff(m.x, m.y - m.r, 10, '#fff'); if (k === 'air') { if (m.slam) slam(m); m.slam = false; m.inv = Math.max(m.inv, .4); } if (k === 'bubble') { Sound.fx('bubble'); puff(m.x, m.y - m.r, 16, '#b8f0ff'); } } }
+  for (const k of ['boost', 'inv', 'sleep', 'giant', 'fly', 'mimic', 'air', 'magnet', 'disco', 'bubble', 'tick', 'flex', 'joy']) { const was = m[k]; m[k] = Math.max(0, m[k] - dt); if (was > 0 && !m[k]) { if (k === 'sleep') { m.inv = 2.5; Sound.fx('on'); } if (k === 'giant') { m.inv = 1.5; Sound.burp(false); text(m.x, m.y - m.r * 3, 'Phew!'); } if (k === 'mimic') puff(m.x, m.y - m.r, 10, '#fff'); if (k === 'air') { if (m.slam) slam(m); m.slam = false; m.inv = Math.max(m.inv, .4); } if (k === 'bubble') { Sound.fx('bubble'); puff(m.x, m.y - m.r, 16, '#b8f0ff'); } } }
   if (!m.fly) Sound.propeller(false);
   if (G.hintT > 0 && (G.hintT -= dt) <= 0) $('hint').classList.remove('on');
   if (held) steerTo(held.x, held.y);
 
   // the player
-  m.base = 26 + 42 * Math.min(1.15, m.p / L.goal); m.r += (m.base * (m.giant ? 1.75 : 1) - m.r) * Math.min(1, dt * 7);
-  const ox = m.x, oy = m.y; let sp = (165 + Math.min(8, save.items.length) * 4) * m.slow * (m.air ? 1.35 : 1) * (m.boost ? 2.1 : 1) * (m.giant ? .55 : 1) * (m.fly ? 1.25 : 1) * (m.work ? .25 : 1); if (m.sleep) sp = 0;
+  m.base = 26 + 42 * Math.min(1.15, m.p / L.goal); m.r += (m.base * (m.giant ? 1 + .2 * m.treats : 1) - m.r) * Math.min(1, dt * 7);
+  const ox = m.x, oy = m.y; let sp = (165 + Math.min(8, save.items.length) * 4) * m.slow * (m.air ? 1.35 : 1) * (m.boost ? 2.1 : 1) * (m.giant ? .8 - .08 * m.treats : 1) * (m.fly ? 1.25 : 1) * (m.work ? .25 : 1); if (m.sleep) sp = 0;
   if (m.dx || m.dy) { m.fx = m.dx; m.fy = m.dy; }
   const grip = Math.min(1, dt * (L.slip && !m.fly ? L.slip * (m.boost ? 2 : 1) : 16)); m.vx += (m.dx * sp - m.vx) * grip; m.vy += (m.dy * sp - m.vy) * grip;
   m.x += (m.vx + m.kx) * dt; m.y += (m.vy + m.ky) * dt; m.kx *= 1 - Math.min(1, dt * 5); m.ky *= 1 - Math.min(1, dt * 5);
@@ -214,11 +225,10 @@ function update(dt) {
   if (m.stuck > .3) { const a = Math.atan2(m.dy, m.dx) + Math.PI + rnd(-1.1, 1.1); m.dx = Math.cos(a); m.dy = Math.sin(a); m.kx = m.dx * 420; m.ky = m.dy * 420; m.stuck = 0; Sound.fx('boing'); }
   if (m.giant) { // too much of a good thing
     m.gasp -= dt;
-    if (m.kind === 'juice' && m.gasp <= 0) { m.gasp = 1.7; burp(m.r + 130, true); }
-    if (m.kind === 'ice') for (const b of G.bots) if (dist(b, m) < m.r + b.r + 90 && b.inv <= 0 && !b.stun) { stun(b, 3); b.frozen = 3; puff(b.x, b.y - b.r, 6, '#c8f0ff'); }
+    if (m.gasp <= 0) { m.gasp = 2.2; Sound.burp(m.treats > 4); puff(m.x + m.fx * m.r, m.y - m.r * 1.6, 8, m.kind === 'ice' ? '#ffd1e6' : '#ffd76a', 160); text(m.x, m.y - m.r * 3, pick(['Urp!', 'Hic!', 'Oof!']), '#fff', 36); } // funny, but no use in a fight
   }
 
-  stepWorld(dt); stepPowers(dt); if (mode !== 'play') return; G.goal.step?.(dt);
+  stepWorld(dt); stepVeg(dt); stepPowers(dt); if (mode !== 'play') return; G.goal.step?.(dt);
 
   // parts and food
   const reach = m.r + 26 + Math.min(8, save.items.length) * 7;
@@ -234,7 +244,7 @@ function update(dt) {
   if (G.food.length < L.food && (G.refill -= dt) <= 0) { addFood(); G.refill = 5; }
 
   // robots
-  const gang = G.bots.filter(b => b.grudge && !b.gone && dist(b, m) < 340).length >= 3 && !safe() && !m.giant;
+  const gang = G.bots.filter(b => b.grudge && !b.gone && dist(b, m) < 340).length >= 3 && !safe();
   if (gang) hint('Uh oh! They want their parts! Tap tap to zoom!', 'gang');
   let danger = gang, prey = 0; m.near = null;
   for (const b of G.bots) {
@@ -244,7 +254,7 @@ function update(dt) {
     b.x += b.kx * dt; b.y += b.ky * dt; b.kx *= 1 - Math.min(1, dt * 4); b.ky *= 1 - Math.min(1, dt * 4);
     const d = dist(b, m) || 1, ux = (m.x - b.x) / d, uy = (m.y - b.y) / d, less = smaller(b), held = m.work?.b === b; let v = 0; b.mood = 'happy';
     if (!b.grudge && less) prey++;
-    if (b.king && G.t > 60 && (b.nap = (b.nap ?? 0) - dt) < 0 && !b.inv && !b.stun) { b.nap = 20; b.stun = 7; b.ph = 'walk'; hint('Look! Dizzy! Unscrew it now!'); } // a helping hand if it takes a while
+    if (b.king && G.t > 40 && (b.nap = (b.nap ?? 0) - dt) < 0 && !b.inv && !b.stun) { b.nap = 20; b.stun = 7; b.ph = 'walk'; hint('Look! Dizzy! Unscrew it now!'); } // a helping hand if it takes a while
     if (held) b.mood = 'dizzy';
     else if (b.stun) b.mood = b.dance ? 'joy' : 'dizzy';
     else if (b.charge) { v = charge(b, dt, d, ux, uy); danger = d < 500 || danger; }
@@ -260,17 +270,17 @@ function update(dt) {
     // touching the player
     if (d < m.r * .8 + b.r * .8 + 10 && !up(m) && !m.sleep) {
       if (b.grudge) {
-        if (m.giant || (m.boost && b.stunless <= 0)) stun(b, 1);
+        if (m.boost && b.stunless <= 0) stun(b, 1);
         else if (gang) { b.gone = true; m.p = Math.max(0, m.p - 1); Sound.fx('bonk'); text(b.x, b.y - 50, 'Mine!', '#fff', 28); heartPuff(b); m.inv = Math.max(m.inv, .15); }
       } else if (less && b.inv <= 0) { if (!m.work) m.work = { b, k: 0 }; }
       else if (!less && m.bubble && b.inv <= 0) { b.kx = -ux * (b.boss ? 200 : 620); b.ky = -uy * (b.boss ? 200 : 620); stun(b, 2); b.inv = b.boss ? 0 : .1; Sound.fx('boing'); text(b.x, b.y - b.r * 3, 'Boing!', '#b8f0ff', 44); }
       else if (!less && !safe() && b.inv <= 0) {
-        const n = lose(.22, 9); Sound.fx('bonk'); m.kx = ux * 620; m.ky = uy * 620; m.inv = 2.2; m.work = null; G.goal.bonk?.(); cam.shake = 11; text(m.x, m.y - m.r * 3, 'Bonk!', '#fff', 46); if (n) hint('Get your parts back!', 'back');
+        const n = lose(.22 - .025 * m.strong, 9); Sound.fx('bonk'); m.kx = ux * 620; m.ky = uy * 620; m.inv = 2.2; m.work = null; G.goal.bonk?.(); cam.shake = 11; text(m.x, m.y - m.r * 3, 'Bonk!', '#fff', 46); if (n) hint('Get your parts back!', 'back');
       }
     }
   }
   if (m.work) { // the screwdriver
-    const k = m.work, b = k.b; k.k += dt / (m.giant ? .18 : b.boss ? 1 : .32 + b.r * .006);
+    const k = m.work, b = k.b; k.k += dt * (1 + .15 * m.strong) / (b.boss ? 1 : .32 + b.r * .006);
     if (b.gone || dist(b, m) > m.r + b.r + 50 || !smaller(b)) m.work = null;
     else { if (rnd() < dt * 16) { Sound.fx('screw'); G.fx.push({ x: b.x + rnd(-b.r, b.r), y: b.y - b.r, vx: rnd(-160, 160), vy: rnd(-240, -80), life: .5, ic: 'nut', s: 9, a: 0 }); } if (k.k >= 1) { m.work = null; unscrewed(b); if (mode !== 'play') return; } }
   }
@@ -297,12 +307,16 @@ function update(dt) {
     }
     h.zapT = Math.max(0, (h.zapT || 0) - dt);
     if ((h.tw -= dt) < 0) { h.tw = rnd(1.5, 4); const a = rnd(TAU); h.vx = Math.cos(a) * 38; h.vy = Math.sin(a) * 38; if (rnd() < .4) h.vx = h.vy = 0; }
+    if (d < 62 && m.moving && !m.mimic && m.carry?.human !== h) { // step out of the robot's way, to whichever side is quicker
+      const q = dist(h, m) || 1, nx = (h.x - m.x) / q, ny = (h.y - m.y) / q, side = (h.sideT = (h.sideT || 0) - dt) > 0 ? h.side : (h.sideT = 1.5, h.side = Math.sign(m.dx * ny - m.dy * nx) || 1), wall = h.y < 130 || h.y > L.h - 90 || h.x < 90 || h.x > L.w - 90;
+      if (wall && h.sideT > 1.4) h.side = Math.sign((L.w / 2 - h.x) * -m.dy + (L.h / 2 - h.y) * m.dx) || side; h.x += (nx * .5 - m.dy * h.side) * 95 * dt; h.y += (ny * .5 + m.dx * h.side) * 95 * dt;
+    }
     h.move = !watch && (h.vx || h.vy); if (h.move) { h.x += h.vx * dt; h.y += h.vy * dt; } bump(h, G.props); bump(h, G.terms); const e = inWorld(h); if (e) { h.vx *= -1; h.vy *= -1; }
     if (h.want && m.carry?.human === h && d < 60) {
       h.want = null; h.friend = true; h.joy = 3; h.worry = 0; m.carry = null; Sound.fx('human'); text(h.x, h.y - 110, 'Thank you!', '#fff', 38); heartPuff(h); for (let i = 0; i < 8; i++) addPart(h.x, h.y, 2); hint('You helped a human! Good robot!');
     }
   }
-  for (const l of G.lost) if (!m.carry && !m.sleep && dist(l, m) < m.r + 28) { l.gone = true; m.carry = l; Sound.fx('human'); hint('You found it! Take it to the human!'); }
+  for (const l of G.lost) if (!m.carry && !m.sleep && dist(l, m) < m.r + 50) { l.gone = true; m.carry = l; Sound.fx('human'); hint('You found it! Take it to the human!'); }
 
   // anthropizers
   for (const t of G.terms) {
@@ -333,7 +347,7 @@ function update(dt) {
     if (G.t > 17 && !G.seen.did && !G.hintT) hint('Bump little robots to unscrew them!', 'scr');
   }
   const sp0 = G.bots.find(b => b.special); if (sp0 && G.t > 5) hint('Follow the arrow! Unscrew that robot to get its power!', 'spec');
-  if (L.boss && !L.kind && G.t > 6) hint('Eat ice cream to be a giant, then get the king!', 'king');
+  if (L.boss && !L.kind && G.t > 6) hint('Use your powers to make the king dizzy!', 'king');
   hud(danger);
 }
 const heartPuff = o => puff(o.x, o.y - 50, 7, null, 170, 'heart');
@@ -377,7 +391,7 @@ function botLook(b) {
   return { col: b.col, shape: b.shape, tier: T, t: b.t, move: b.v > 5 && !b.stun, mood: b.mood, lx: (m.x - b.x) / d, ly: (m.y - b.y) / d, crown: b.crown, party: b.dance > 0, powers: b.special ? [b.special] : [], glow: b.mood === 'angry' ? '#ffd23d' : '#fff', tint: b.frozen ? '#c8f0ff' : 0, lamp: b.mood === 'angry' ? RED : 0 };
 }
 function meLook(m, t) {
-  return { col: RED, shape: 'box', tier: tierOf(m.p), t, move: m.moving, mood: m.sleep ? 'sleep' : m.inv > 1.6 && m.kx ? 'dizzy' : m.joy || m.work ? 'joy' : m.giant ? 'happy' : 'happy', lx: m.fx, ly: m.fy, items: save.items, powers: load, tool: true, flying: m.fly > 0, glow: '#8ff4ff', fat: m.giant ? 1 : 0, food: m.kind, tint: m.giant ? (m.kind === 'ice' ? '#8fd8f5' : '#ff8a3d') : 0 };
+  return { col: RED, shape: 'box', tier: tierOf(m.p), t, move: m.moving, mood: m.sleep ? 'sleep' : m.inv > 1.6 && m.kx ? 'dizzy' : m.joy || m.work ? 'joy' : m.giant ? 'happy' : 'happy', lx: m.fx, ly: m.fy, items: save.items, powers: load, strong: m.strong, tool: true, flying: m.fly > 0, glow: '#8ff4ff', fat: m.giant ? .4 + .2 * (m.treats || 3) : 0, food: m.kind, tint: m.giant ? (m.treats > 4 && now * 6 % 2 < 1 ? '#fff' : m.kind === 'ice' ? '#8fd8f5' : '#ff8a3d') : 0 };
 }
 function at(c, o, z, fn, sx = 1, sy = 1) { c.save(); c.translate(o.x, o.y - z); c.scale(o.r * sx, o.r * sy); fn(); c.restore(); }
 function drawGame() {
@@ -405,6 +419,8 @@ function drawGame() {
   shadow(c, m, up(m) ? .7 : 1);
   for (const p of G.parts) if (see(p)) { circ(c, p.x, p.y + 12, 12, '#0003', 0, 5); c.save(); c.translate(p.x, p.y - Math.abs(Math.sin(p.a * 1.5)) * 6); c.rotate(Math.sin(p.a) * .35); c.scale(15, 15); ICONS[p.kind](c); c.restore(); }
   for (const f of G.food) if (see(f)) { circ(c, f.x, f.y + 20, 18, '#0003', 0, 7); icon(c, f.kind, f.x, f.y - 6 + Math.sin(now * 3 + f.x) * 4, 25); }
+  for (const v of G.veg) if (see(v)) { circ(c, v.x, v.y + 20, 17, '#0003', 0, 7); circ(c, v.x, v.y - 4, 31 + Math.sin(now * 4 + v.x) * 2, '#d8ffb088', 0); icon(c, v.kind, v.x, v.y - 5 + Math.sin(now * 3 + v.x) * 4, 23); }
+  if (G.box && see(G.box)) { const b = G.box; c.save(); c.translate(b.x, b.y); c.rotate(now * .6); starPath(c, 10, 62 + Math.sin(now * 4) * 5, 38); c.fillStyle = '#e6ff9e99'; c.fill(); c.restore(); icon(c, 'lunchbox', b.x, b.y - 6 + Math.sin(now * 3) * 5, 32); }
   for (const l of G.lost) if (see(l)) { circ(c, l.x, l.y, 36 + Math.sin(now * 4) * 4, '#fff9', 0); icon(c, l.kind, l.x, l.y - 6, 26); }
   const all = [{ y: G.door.y, f: () => at(c, G.door, 0, () => drawDoor(c, G.door.open, now)) }];
   G.goal.items?.(all); for (const h of G.minis) all.push({ y: h.y, f: () => { shadow(c, h); at(c, h, 0, () => drawBot(c, { col: RED, shape: 'box', tier: 1, t: h.t, move: true, mood: 'joy', lx: h.lx, glow: '#8ff4ff', tool: true })); } });
@@ -427,12 +443,13 @@ function drawGame() {
   } });
   all.push({ y: up(m) ? 1e5 : m.y, f: () => {
     const z = m.fly ? Math.min(1, m.fly * 2, ((m.fly0 || 4.2) - m.fly) * 3) * 70 : m.air ? Math.sin(m.air / m.air0 * Math.PI) * 130 : 0; c.save(); if (m.inv > 0 && !m.sleep && !m.bubble && !m.air && G.t > 2 && now * 9 % 2 < .9) c.globalAlpha = .45;
-    const wob = m.giant ? 1 + Math.sin(now * 8) * .04 : 1 + (m.joy ? Math.sin(now * 20) * .05 : 0);
+    const wob = m.giant ? 1 + Math.sin(now * (m.treats > 4 ? 26 : 8)) * (m.treats > 4 ? .07 : .04) : 1 + (m.joy ? Math.sin(now * 20) * .05 : 0);
     at(c, m, z, () => { if (m.sleep) c.rotate(.12); if (m.boost) c.rotate(m.dx * .16); m.mimic ? drawHuman(c, { t: now, move: m.moving, skin: '#c9d2e0', hair: '#c9d2e0', shirt: RED, legs: '#4a3a63', lx: m.fx, mood: 'calm', robotic: true }) : drawBot(c, meLook(m, now)); }, wob, 2 - wob); c.restore();
     if (m.bubble) { c.globalAlpha = m.bubble < 1.5 && now * 8 % 2 < 1 ? .25 : .6; circ(c, m.x, m.y - z - m.r * 1.25, m.r * 1.95, '#b8f0ff88', 5, m.r * 2 + Math.sin(now * 5) * 4); circ(c, m.x - m.r * .8, m.y - z - m.r * 2.2, m.r * .3, '#fff', 0, m.r * .2); c.globalAlpha = 1; }
     if (m.disco) icon(c, 'disco', m.x, m.y - z - m.r * 4 - 20, 34, now); if (m.magnet) icon(c, 'magnet', m.x + m.r * 1.3, m.y - z - m.r * 2, 28 + Math.sin(now * 14) * 3);
     const top = m.y - z - m.r * (tierOf(m.p) ? 3.1 : 2.2);
     if (m.carry) { circ(c, m.x, top - 30, 32, '#fff', 5); icon(c, m.carry.kind, m.x, top - 30, 21); }
+    else if (m.flex) for (let i = 0; i < VEG.most; i++) { c.globalAlpha = i < m.strong ? 1 : .3; icon(c, VEG.kinds[i % 3], m.x + (i - 2) * 32, top - 24, 15); c.globalAlpha = 1; }
     else if (m.tick && !m.giant) { const k = m.juice >= m.ice ? 'juice' : 'ice'; for (let i = 0; i < 3; i++) { c.globalAlpha = i < m[k] ? 1 : .3; icon(c, k, m.x + (i - 1) * 38, top - 24, 17); } c.globalAlpha = 1; }
     if (m.sleep) for (let i = 0; i < 3; i++) label(c, 'z', m.x + 24 + i * 18, top + 10 - i * 20 - now * 20 % 12, 24 + i * 8, '#fff');
     if (m.work) { const b = m.work.b; c.save(); c.translate((b.x + m.x) / 2, (b.y + m.y) / 2 - m.r * .9); c.rotate(Math.atan2(b.y - m.y, b.x - m.x) - Math.PI / 2); c.scale(28 * (Math.cos(now * 25) > 0 ? 1 : .8), 34); ICONS.driver(c); c.restore(); c.beginPath(); c.arc(b.x, b.y - b.r, b.r * 1.5 + 8, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, m.work.k)); c.lineCap = 'round'; c.lineWidth = 16; c.strokeStyle = INK; c.stroke(); c.lineWidth = 8; c.strokeStyle = '#4dea8f'; c.stroke(); }

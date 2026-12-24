@@ -139,6 +139,7 @@ let drawBot = function (c, o) {
     if (T > 1) for (const s of [-1, 1]) { // arms
       const sw = Math.sin(t * 9 + s) * .15 * mv + (o.party ? Math.sin(t * 7 + s * 1.5) * .7 - .5 : 0), ax = s * w / 2, hx = ax + s * .42, hyy = -.75 + sw;
       line(c, [ax, -1.15, hx, hyy], INK, .32); line(c, [ax, -1.15, hx, hyy], '#c9d2e0', .15);
+      if (o.strong) circ(c, ax + s * .2, -1, .14 + o.strong * .045, col, .09); // muscles
       if (s > 0 && pw.includes('punch')) { c.save(); c.translate(hx + .1, hyy); c.rotate(-.7); c.scale(.42, .42); ICONS.punch(c); c.restore(); }
       else circ(c, hx, hyy, it.includes('mitts') ? .27 : .2, it.includes('mitts') ? '#ff7ab8' : col);
       if (s < 0 && o.tool) { c.save(); c.translate(hx, hyy); c.rotate(.5 + Math.PI); c.scale(.55, .55); ICONS.driver(c); c.restore(); }

@@ -27,6 +27,10 @@ After the first visit it also works offline.
 
 Robots on a **green circle** can be unscrewed: just touch them. Robots on a **red spiky circle** are too big, so run away or make them dizzy with a power first. Fill the bar, then follow the arrow to the door. You can lose parts, but there is no game over.
 
+Treats give a part each, but three of the same kind in a row make the robot big and slow, and no stronger. Keep eating and he explodes back to tiny.
+
+From level 3 on, find the **lunchbox**. Then carrots, cucumbers and strawberries appear, and each bite makes him stronger for the rest of the level: he can unscrew bigger robots, works faster and loses fewer parts when bonked. Five bites is super strong.
+
 ## 28 levels, then endless
 
 | | Levels |

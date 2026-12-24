@@ -138,6 +138,10 @@ S['tada'] = lambda: room(mix(1.5, *[(a, modal(1.1, f, [1, 2.0, 3.01, 4.1], 5, [1
 S['chime'] = lambda: room(mix(1.2, *[(i * .09, modal(.8, f, [1, 2.76, 5.4], 6, [1, .25, .08]) * .6) for i, f in enumerate((783.99, 987.77, 1174.66, 1567.98))]), .25)
 S['cry'] = lambda: mix(.7, *[(a, (lambda d=.26: osc(ramp(d, [(0, 900), (.08, 1250), (d, 700)]) * (1 + .03 * np.sin(2 * np.pi * 28 * T(d)))) * ramp(d, [(0, 0), (.03, 1), (d, 0)]))()) for a in (0, .32)])
 
+S['kaboom'] = lambda: room(mix(2., (0, thud(38, 1.1) * 2.4), (0, low(noise(1.7), 900) * np.exp(-T(1.7) * 3.4) * 1.9), (0, high(noise(.12), 1200) * np.exp(-T(.12) * 40)), *[(R.uniform(.25, 1.4), clank(R.uniform(500, 1800), .3, 14) * R.uniform(.1, .35)) for _ in range(14)]), .3)
+
+S['veg'] = lambda: mix(.62, *[(a, grains(.13, n, 1100, 7500, 210, 1.8) * g + mix(.13, (0, thud(190, .06) * .35))) for a, n, g in ((0, 30, 1.), (.19, 22, .7), (.35, 18, .55))], (.5, bubble(230, .1) * .8))
+
 def write(item):
     name, x = item; x = high(x, 28); x = x / np.abs(x).max(); rms = np.sqrt((x ** 2).mean()); g = min(.9, .19 / rms); x = np.tanh(x * g * 1.15)
     if name != 'proploop': n = int(SR * .008); x[-n:] *= np.linspace(1, 0, n)

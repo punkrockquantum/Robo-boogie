@@ -88,7 +88,7 @@ const Sound = {
     else if (n === 'screw') { if (t - (this.lastScrew || 0) > 260) { this.lastScrew = t; P('screw', .5, j); } }
     else if (n === 'win') P('tada', .8); else if (n === 'human') P('chime', .8); else if (n === 'giggle') P(pick(['giggle1', 'giggle2']), .7, j);
     else if (n === 'fly') this.propeller(true); else if (n === 'mimic') P('chime', .6, 1.3);
-    else P(n, { bonk: 1, clang: 1.1, zap: .9, alert: .5, no: .6, splat: .3, boost: .75, cheer: .9, cry: .4 }[n] || .8, j) || this.tone(300, .2, 'triangle', .25, .6);
+    else P(n, { bonk: 1, clang: 1.1, zap: .9, alert: .5, no: .6, splat: .3, boost: .75, veg: .9, cheer: .9, kaboom: 1.2, cry: .4 }[n] || .8, j) || this.tone(300, .2, 'triangle', .25, .6);
   },
   // Spins up, whirs while you fly, then winds down.
   propeller(on) {

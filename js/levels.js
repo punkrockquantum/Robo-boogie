@@ -6,7 +6,7 @@
 const LEVELS = [
   { name: 'Play room', say: 'Tap to drive. Collect the shiny parts!', pic: 'bolt', w: 1300, h: 1100, goal: 22, small: 6, big: 0, humans: 0, rate: 0, grudge: 0, song: 0,
     floor: 'planks', a: '#ffc861', b: '#f7b548', wall: '#e0572f', props: ['block', 'bigball', 'books'], n: 7, food: 0 },
-  { name: 'Kitchen', say: 'Yummy! Too much ice cream makes you giant! Never bump the humans.', pic: 'ice', w: 1500, h: 1250, goal: 32, small: 6, big: 1, humans: 1, rate: .07, grudge: 0, power: 'burp', song: 1,
+  { name: 'Kitchen', say: 'Yummy! But too much ice cream makes you big and slow. Never bump the humans.', pic: 'ice', w: 1500, h: 1250, goal: 32, small: 6, big: 1, humans: 1, rate: .07, grudge: 0, power: 'burp', song: 1,
     floor: 'tiles', a: '#fff3df', b: '#7fdcc4', wall: '#1f8f86', props: ['table', 'stool', 'fridge'], n: 8, food: 9 },
   { name: 'Park', say: 'Humans need help. Bring them what they lost!', pic: 'teddy', w: 1750, h: 1400, goal: 42, small: 7, big: 2, humans: 2, rate: .13, grudge: .5, power: 'fly', wants: 1, items: ['hat', 'tash'], song: 2,
     floor: 'grass', a: '#8fd65a', b: '#7cc84b', wall: '#2c7a3f', props: ['tree', 'bush', 'bench', 'tree'], n: 13, food: 6 },
@@ -27,7 +27,7 @@ const LEVELS = [
     floor: 'snow', a: '#e6f6ff', b: '#cfe9fb', wall: '#4a86c5', props: ['pine', 'snowman', 'pine'], n: 12, food: 6 },
   { name: 'Night camp', say: 'It is dark! Touch the lamps to light them up!', pic: 'lamp', type: 'lamps', count: 9, dark: .84, w: 1700, h: 1350, goal: 40, small: 7, big: 2, humans: 2, rate: .12, grudge: .5, up: 'burp', items: ['scarf'], song: 4,
     floor: 'grass', a: '#4a9a6a', b: '#418c5f', wall: '#1c3a5e', props: ['tent', 'pine', 'tent', 'tree'], n: 11, food: 7 },
-  { name: 'Candy land', say: 'Bounce on the trampolines! Eat everything!', pic: 'ice', w: 1800, h: 1450, goal: 56, small: 9, big: 3, humans: 1, rate: .14, grudge: .6, power: 'magnet', pads: { jump: 7 }, song: 1,
+  { name: 'Candy land', say: 'Bounce on the trampolines! But do not eat too much, or you will pop!', pic: 'ice', w: 1800, h: 1450, goal: 56, small: 9, big: 3, humans: 1, rate: .14, grudge: .6, power: 'magnet', pads: { jump: 7 }, song: 1,
     floor: 'dots', a: '#ffc2dd', b: '#ff9ecb', wall: '#c23a80', props: ['lolly', 'cake', 'lolly'], n: 12, food: 16 },
   { name: 'Disco', say: 'Drive all over the floor to paint it!', pic: 'brush', type: 'paint', count: .72, w: 1300, h: 1050, goal: 40, small: 6, big: 1, humans: 2, rate: .1, grudge: 0, power: 'disco', song: 6,
     floor: 'disco', a: '#2e1650', b: '#4a2a7a', wall: '#ff5aa3', props: ['speaker'], n: 4, food: 5 },
@@ -64,6 +64,11 @@ const LEVELS = [
   { name: 'Mega Clank', say: 'The king is back, and he is mega! Use everything you have!', pic: 'crown', type: 'boss', boss: 5, kind: 'mega', w: 2000, h: 1550, goal: 50, small: 8, big: 2, humans: 2, rate: .14, grudge: .6, up: 'zap', pads: { jump: 3, zoom: 3 }, song: 5,
     floor: 'lava', a: '#4a3a7c', b: '#5e4c98', wall: '#1e1240', props: ['rock', 'coil', 'rocket'], n: 9, food: 14 },
 ];
+// Treats in a row: at "full" he swells up and gets slow (but no stronger). Each one after that makes him bigger and slower. At "pop" he explodes back to tiny.
+const TREATS = { full: 3, pop: 6, seconds: 9 };
+// Healthy food, from this level on (2 is level 3): find the lunchbox, then every bite makes him stronger until the level ends.
+// each: how much bigger a robot he can unscrew per bite. most: bites that count.
+const VEG = { from: 2, each: .14, most: 5, kinds: ['carrot', 'cucumber', 'strawberry'], count: 5 };
 const POWERS = {
   burp: { cd: 5, name: 'Burp', say: 'You can burp! Tap the green cloud to blow robots away.' },
   fly: { cd: 9, name: 'Fly', say: 'You can fly! Tap the propeller. Nobody can catch you up there.' },
