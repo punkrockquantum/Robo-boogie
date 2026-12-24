@@ -1,6 +1,22 @@
 # Robo Boogie
 
-A tap-to-steer robot game for small children. Open `index.html` in a browser. There is nothing to install or build.
+**[Play it here](https://punkrockquantum.github.io/Robo-boogie/)**
+
+![A little red robot collecting parts in the park](docs/screenshot.png)
+
+A tap-to-steer robot game for small children. Start tiny, collect parts, unscrew smaller robots to grow, and win silly powers. Hints are spoken aloud, so players do not need to read.
+
+There are no ads, accounts or tracking. Progress stays in the player's own browser.
+
+## Install it like an app
+
+Open the link above, then:
+
+- **iPhone or iPad:** in Safari, tap Share, then Add to Home Screen.
+- **Android:** in Chrome, open the menu, then tap Install app or Add to Home screen.
+- **Computer:** in Chrome or Edge, click the install icon in the address bar.
+
+After the first visit it also works offline.
 
 ## How to play
 
@@ -29,4 +45,16 @@ Robots on a **green circle** can be unscrewed: just touch them. Robots on a **re
 - `js/art.js`: all drawing (no image files).
 - `js/audio.js`: sound effects, music and the spoken hints.
 
-Progress is saved in the browser under `robo-boogie-v1`.
+- `sw.js`, `manifest.webmanifest`, `icons/`: what makes it installable and playable offline.
+
+## Run it on your computer
+
+Open `index.html` in a browser. There is nothing to install or build.
+
+## Hosting
+
+`.github/workflows/pages.yml` puts the game on GitHub Pages after every push to the default branch. It needs one setting, once: **Settings > Pages > Build and deployment > Source: GitHub Actions**. If you add a new file or folder for the game, add it to the copy step in that workflow, and to the list in `sw.js`.
+
+## Notes
+
+Fonts are Lilita One and Nunito, under the SIL Open Font License (see `fonts/`). Progress is saved in the browser under `robo-boogie-v1`.
